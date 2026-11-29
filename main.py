@@ -4,44 +4,22 @@ LEDGER desktop application entry point.
 """
 
 import sys
+from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (
-    QApplication,
-    QLabel,
-    QMainWindow,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtWidgets import QApplication
+
+# Make the src directory importable when running main.py directly.
+PROJECT_ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(PROJECT_ROOT / "src"))
+
+from ledger.presentation.desktop.main_window import MainWindow
 
 
 def main() -> int:
     """Initialize and run the LEDGER desktop application."""
     app = QApplication(sys.argv)
 
-    window = QMainWindow()
-    window.setWindowTitle("LEDGER — Transaction Integrity Engine")
-    window.resize(900, 600)
-
-    central_widget = QWidget()
-    layout = QVBoxLayout(central_widget)
-
-    title = QLabel("LEDGER")
-    title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-    subtitle = QLabel("Transaction Integrity Engine")
-    subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-    status = QLabel("Desktop environment successfully initialized.")
-    status.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-    layout.addStretch()
-    layout.addWidget(title)
-    layout.addWidget(subtitle)
-    layout.addWidget(status)
-    layout.addStretch()
-
-    window.setCentralWidget(central_widget)
+    window = MainWindow()
     window.show()
 
     return app.exec()
