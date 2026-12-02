@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ledger-integrity"
+version = "0.1.0"
+description = "Desktop transaction integrity engine built with Python and PySide6."
+readme = "README.md"
+requires-python = ">=3.15"
+license = "MIT"
+authors = [
+    { name = "Alexandre Bonnamain" }
+]
+dependencies = [
+    "PySide6>=6.12,<6.13"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9,<10"
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
