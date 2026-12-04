@@ -7,12 +7,13 @@
 
 **Software Engineering · Python · Financial Systems**
 
-*A desktop software engineering project focused on financial correctness, accounting consistency, and reliable system design.*
+*An experimental desktop application focused on financial correctness, accounting consistency, transactional persistence, and reliable software design.*
 
 ![Status](https://img.shields.io/badge/Status-In_Development-2563EB?style=for-the-badge)
 ![Python](https://img.shields.io/badge/Python-3.15-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![PySide6](https://img.shields.io/badge/PySide6-6.12-41CD52?style=for-the-badge&logo=qt&logoColor=white)
-![Pytest](https://img.shields.io/badge/Tests-40_Passing-16A34A?style=for-the-badge&logo=pytest&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-Persistence-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-74_Passing-16A34A?style=for-the-badge&logo=pytest&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge)](LICENSE)
 
 ---
@@ -21,47 +22,62 @@
 
 </div>
 
+---
+
 ## 📖 Overview
 
-**LEDGER** is an experimental desktop financial transaction engine developed with Python and PySide6.
+**LEDGER** is an experimental financial transaction engine developed in Python with a desktop interface built using PySide6.
 
-The project explores a fundamental challenge in software engineering: maintaining data integrity when financial operations involve multiple accounting entries that must remain consistent.
+The project investigates an important software engineering problem:
 
-Rather than building a complete banking platform, LEDGER focuses on the engineering principles behind reliable transactional software.
+**How can financial operations remain correct and consistent when multiple accounting records must be processed together?**
 
-Its development emphasizes:
+LEDGER is not intended to replicate a complete banking platform.
+
+Instead, it focuses on the engineering principles behind dependable transactional software:
 
 - Financial domain modeling
 - Double-entry bookkeeping
-- Explicit business rules
+- Exact monetary representation
 - Immutable domain objects
+- Explicit validation rules
+- SQLite persistence
+- Atomic database operations
+- Transaction rollback
 - Automated testing
 - Modular software architecture
-- Transactional consistency
+- Desktop application development
 - Maintainable Python code
 
-The application is being developed incrementally. Features are introduced only after their responsibilities and expected behavior have been defined.
+The project is developed incrementally.
 
-> **Project scope:** LEDGER is an educational and experimental software engineering project. It does not process real money, connect to banking institutions, or provide financial services.
+Features are implemented, tested, and documented as the architecture evolves.
+
+> **Project scope:** LEDGER is an educational and experimental software engineering project. It does not process real money, connect to banking institutions, or provide banking or financial services.
 
 ---
 
 ## 🎯 Engineering Objectives
 
-The project is designed around the following objectives:
+LEDGER explores several engineering objectives.
 
-- **Correctness:** Validate financial operations against explicit business rules.
-- **Accounting consistency:** Enforce balanced debit and credit entries.
-- **Transaction integrity:** Prevent invalid accounting records.
-- **Immutability:** Protect validated domain objects against direct modification.
-- **Reliable persistence:** Store accounting information using transactional database operations.
-- **Atomicity:** Ensure related database changes succeed or fail together.
-- **Concurrency safety:** Investigate simultaneous operations and consistency guarantees.
-- **Idempotency:** Prevent duplicate processing of repeated transaction requests.
-- **Automated verification:** Test valid operations, invalid inputs, and accounting invariants.
-- **Maintainability:** Separate presentation, business logic, and infrastructure concerns.
+| Objective | Description |
+|---|---|
+| Correctness | Validate financial operations against explicit business rules |
+| Accounting consistency | Require balanced debit and credit entries |
+| Precision | Represent monetary values without binary floating-point arithmetic |
+| Immutability | Protect validated domain objects from ordinary reassignment |
+| Persistence | Store accounting records in a relational database |
+| Atomicity | Commit related database changes together or roll them back |
+| Integrity | Detect invalid or inconsistent accounting records |
+| Testability | Verify expected behavior using automated tests |
+| Maintainability | Separate responsibilities into architectural layers |
+| Reliability | Handle failures without silently accepting partial operations |
+| Security | Minimize unsafe operations and validate untrusted inputs |
 
-Some objectives are already partially implemented, while others remain part of the development roadmap.
+Additional objectives include concurrency testing, idempotent transaction processing, stronger database integrity guarantees, and optional local AI assistance.
+
+These objectives are not all complete.
 
 ---
 
@@ -74,41 +90,46 @@ Consider two simulated accounts:
 | Account A | 1,000.00 |
 | Account B | 500.00 |
 
-A simulated transfer of 200.00 from Account A to Account B should result in:
+A simulated transfer of 200.00 from Account A to Account B should produce:
 
 | Account | Final Balance |
 |---|---:|
 | Account A | 800.00 |
 | Account B | 700.00 |
 
-The combined balance remains unchanged.
+The combined balance must remain unchanged.
 
-However, a reliable financial system must also handle exceptional situations.
+However, financial correctness requires more than performing arithmetic.
 
-For example:
+A reliable system must consider questions such as:
 
-- What happens if the application closes during a transfer?
-- What happens if the same operation is submitted twice?
-- What happens when two operations affect the same account simultaneously?
-- What happens if the database fails during an operation?
-- What happens when an invalid monetary amount is supplied?
-- How can the system detect an unbalanced accounting transaction?
+- What happens if an operation fails halfway through?
+- Can a transaction be partially persisted?
+- What happens if a referenced account does not exist?
+- Can the same transaction be recorded twice?
+- What happens when two operations execute concurrently?
+- How should invalid monetary amounts be rejected?
+- Can corrupted accounting records be detected?
+- How can financial values be stored without floating-point errors?
+- How can the system recover after unexpected failures?
 
-These questions guide the development of LEDGER.
+LEDGER uses these questions to guide its architecture and testing.
 
-The current implementation establishes foundational domain rules. Database transactions, failure recovery, and concurrency handling are planned for later stages.
+The current implementation provides foundational accounting models, SQLite persistence, atomic journal writes, transaction retrieval, and automated integrity tests.
+
+Concurrency handling and complete failure-recovery guarantees remain future work.
 
 ---
 
 ## ⚖️ Double-Entry Bookkeeping
 
-LEDGER uses double-entry bookkeeping principles as the foundation of its accounting domain.
+LEDGER uses double-entry bookkeeping principles.
 
-Each valid accounting transaction must contain at least two entries and satisfy the following invariant:
+Each valid journal transaction must contain at least two entries and satisfy this invariant:
 
 **Total Debits = Total Credits**
 
-For example:
+Example:
 
 | Account | Debit | Credit |
 |---|---:|---:|
@@ -118,19 +139,30 @@ For example:
 
 This example represents a simulated capital contribution.
 
-A transaction containing a debit of 100.00 and a credit of 90.00 is invalid because its entries are not balanced.
+An operation containing a debit of 100.00 and a credit of 90.00 is invalid.
 
-The current `JournalTransaction` model validates this invariant in memory.
+The `JournalTransaction` domain model rejects unbalanced transactions.
 
-Future development will extend these rules to persistent accounting records and database transactions.
+The persistence layer stores journal entries in SQLite, while the reading layer reconstructs domain objects and validates their consistency.
+
+**Important limitation:** SQLite does not independently enforce the complete debit-credit balance invariant in the current schema.
+
+The system therefore relies on validated application paths and domain reconstruction. Direct database modifications can bypass some domain rules.
 
 ---
 
 ## 🏗️ Software Architecture
 
-LEDGER follows a modular architecture that separates its financial domain from the desktop interface and infrastructure concerns.
+LEDGER uses a modular, layered architecture.
 
-The project currently uses the following package structure:
+The project separates:
+
+1. Domain logic
+2. Application use cases
+3. Infrastructure
+4. Desktop presentation
+
+### Project Structure
 
 ```text
 ledger/
@@ -152,10 +184,15 @@ ledger/
 │       │   └── journal_transaction.py
 │       │
 │       ├── application/
-│       │   └── __init__.py
+│       │   ├── __init__.py
+│       │   └── record_transaction.py
 │       │
 │       ├── infrastructure/
-│       │   └── __init__.py
+│       │   ├── __init__.py
+│       │   ├── database.py
+│       │   ├── schema.py
+│       │   ├── journal_repository.py
+│       │   └── journal_reader.py
 │       │
 │       └── presentation/
 │           ├── __init__.py
@@ -167,53 +204,85 @@ ledger/
     ├── test_money.py
     ├── test_account.py
     ├── test_journal_entry.py
-    └── test_journal_transaction.py
+    ├── test_journal_transaction.py
+    ├── test_database.py
+    ├── test_schema.py
+    ├── test_journal_repository.py
+    └── test_journal_reader.py
 ```
+
+The structure above reflects the current local development state. Some recent application and presentation changes may not yet be committed to Git.
 
 ### Architecture Responsibilities
 
 | Layer | Responsibility | Current Status |
 |---|---|---|
-| Domain | Financial entities, value objects, and accounting invariants | Partially implemented |
-| Application | Coordinate business operations and use cases | Planned |
-| Infrastructure | Database persistence and external integrations | Planned |
-| Presentation | Desktop graphical interface using PySide6 | Basic window implemented |
+| Domain | Monetary values, accounts, entries, accounting invariants | Initial implementation complete |
+| Application | Coordinate use cases and operations | Initial implementation |
+| Infrastructure | SQLite connections, schema, journal persistence and retrieval | Implemented and tested initially |
+| Presentation | Desktop graphical interface using PySide6 | Dashboard preview implemented |
 
-The domain layer does not depend on the desktop interface.
+### Dependency Direction
 
-This separation allows financial rules to be tested independently of graphical components.
+The domain layer does not depend on the desktop interface or SQLite.
 
-The project currently uses `main.py` as its desktop entry point.
+The infrastructure layer handles database operations.
+
+The presentation layer is responsible for the user interface.
+
+The application layer coordinates operations.
+
+The current application use case calls the concrete persistence implementation directly.
+
+Introducing repository interfaces and dependency injection remains a possible future refactoring.
+
+The architecture is intentionally evolving rather than being presented as a completed Clean Architecture implementation.
 
 ---
 
-## 🧩 Implemented Domain Models
+## 🧩 Financial Domain Models
 
 ### Money
 
 The `Money` value object represents monetary amounts using Python's `Decimal` type.
 
-Its current behavior includes:
+Implemented behavior:
 
-- Immutable monetary values
+- Immutable dataclass
+- Exact decimal representation
 - Rejection of floating-point inputs
-- Rejection of `NaN` and infinite values
-- Validation of decimal precision
-- Support for zero and negative values at the representation level
+- Rejection of `NaN`
+- Rejection of infinite values
+- Maximum of two decimal places
+- Support for zero and negative values at the value-object level
 
-The current model uses a strict maximum of two decimal places and is designed around Brazilian reais.
+Example:
 
-Currency handling, arithmetic operations, and rounding policies may be expanded in future versions.
+```python
+from decimal import Decimal
+
+from ledger.domain.money import Money
+
+amount = Money(Decimal("125.50"))
+```
+
+Using `Decimal` prevents the binary floating-point representation problems associated with ordinary Python `float` values.
+
+The current model assumes a two-decimal-place monetary context and is primarily designed around Brazilian reais.
+
+Explicit currency identifiers, conversion rules, and advanced rounding policies are not yet implemented.
 
 ### Account
 
-The `Account` model represents an accounting account using:
+The `Account` model represents an accounting account.
 
-- A UUID identifier
-- An account name
-- An accounting classification
+Each account contains:
 
-Supported classifications include:
+- UUID identifier
+- Name
+- Account classification
+
+Supported classifications:
 
 - Asset
 - Liability
@@ -223,9 +292,9 @@ Supported classifications include:
 
 Account objects are immutable.
 
-The model does not contain an independently mutable balance field.
+The domain model does not maintain an independently mutable balance field.
 
-Future account balances will be derived from validated accounting records.
+Future account balances are intended to be derived from accounting entries using explicitly defined accounting rules.
 
 ### JournalEntry
 
@@ -233,96 +302,320 @@ The `JournalEntry` model represents an individual accounting entry.
 
 Each entry contains:
 
-- An account identifier
-- A monetary amount
-- An accounting entry type
+- Account identifier
+- Monetary amount
+- Entry classification
 
-Supported entry types:
+Supported entry classifications:
 
 - Debit
 - Credit
 
-Individual entries must have positive monetary amounts.
-
-The debit or credit classification determines the accounting direction of an entry.
+Every journal entry must have a strictly positive monetary amount.
 
 ### JournalTransaction
 
-The `JournalTransaction` model represents a collection of accounting entries.
+The `JournalTransaction` model groups multiple journal entries into a single validated operation.
 
-Its current validation rules include:
+Implemented validation rules include:
 
-- A valid UUID transaction identifier
-- An immutable tuple of entries
-- At least two accounting entries
-- Valid `JournalEntry` objects
-- Balanced debit and credit totals
+- UUID transaction identifier
+- Immutable tuple of entries
+- At least two entries
+- Valid journal entry objects
+- Equal total debit and credit amounts
 
-Transactions with unbalanced totals are rejected.
+Unbalanced transactions are rejected.
 
-These validations currently operate in memory. Database persistence and account existence checks are not yet implemented.
+These rules are applied when journal transactions are constructed in memory and when stored transactions are reconstructed by the reading layer.
+
+---
+
+## 🗄️ SQLite Persistence
+
+LEDGER uses SQLite as its initial relational database.
+
+The database infrastructure is implemented using Python's standard `sqlite3` module.
+
+### Database Connection
+
+The `connect_database()` function provides a centralized database connection mechanism.
+
+Its current behavior includes:
+
+- Filesystem path validation
+- SQLite connection creation
+- Foreign-key enforcement
+- Explicit transaction management
+- Connection cleanup when initialization fails
+
+The application does not currently implement database encryption.
+
+### Database Schema
+
+The SQLite schema contains three principal tables:
+
+| Table | Purpose |
+|---|---|
+| `accounts` | Accounting account records |
+| `journal_transactions` | Journal transaction identifiers |
+| `journal_entries` | Debit and credit accounting entries |
+
+The schema uses:
+
+- Primary keys
+- Foreign keys
+- Referential integrity constraints
+- `CHECK` constraints
+- SQLite `STRICT` tables
+- Indexes for journal queries
+
+The journal entry table stores monetary amounts as integer cents.
+
+For example:
+
+```text
+10.50 BRL → 1050 cents
+```
+
+This avoids storing accounting amounts as floating-point values in SQLite.
+
+Database migrations and schema versioning are not yet implemented.
+
+### JournalRepository
+
+The `journal_repository.py` module implements transaction persistence through:
+
+```python
+save_journal_transaction(
+    database_path,
+    transaction,
+)
+```
+
+The function:
+
+1. Accepts a validated `JournalTransaction`.
+2. Opens a database connection.
+3. Inserts the transaction identifier.
+4. Inserts its journal entries.
+5. Commits all database changes when successful.
+6. Rolls back pending changes when an exception occurs.
+7. Closes the database connection.
+
+SQL statements use parameterized placeholders.
+
+The current implementation rejects duplicate transaction identifiers through database uniqueness constraints.
+
+**Duplicate rejection is not equivalent to idempotent request processing.**
+
+Idempotency remains a planned feature.
+
+### JournalReader
+
+The `journal_reader.py` module implements transaction retrieval:
+
+```python
+get_journal_transaction(
+    database_path,
+    transaction_id,
+)
+```
+
+The function:
+
+- Retrieves a journal transaction by UUID
+- Loads its accounting entries
+- Converts stored integer cents into `Decimal` monetary amounts
+- Reconstructs domain objects
+- Revalidates the transaction's accounting balance
+- Returns `None` when the requested transaction is absent
+
+The reading layer is designed to reject inconsistent accounting records rather than return an invalid `JournalTransaction`.
+
+Additional tests for malformed database values and concurrent modifications are still required.
+
+### Current Persistence Limitations
+
+The implementation does not yet provide:
+
+- Database encryption
+- Schema migration management
+- Fully database-enforced double-entry balancing
+- Idempotent operation processing
+- Comprehensive concurrency handling
+- Production-grade backup and recovery
+- Complete auditing and tamper detection
+- Secure management of persistent database locations
+
+These capabilities require further design, implementation, and verification.
+
+---
+
+## ⚙️ Application Layer
+
+LEDGER has begun implementing application-level use cases.
+
+### RecordTransaction
+
+The `record_transaction.py` module introduces:
+
+```python
+record_transaction(
+    database_path,
+    transaction,
+)
+```
+
+This function coordinates the recording of a validated journal transaction.
+
+It delegates database operations to the infrastructure layer instead of duplicating SQL logic.
+
+At present, this is a minimal application use case.
+
+Future improvements may include:
+
+- Application-specific error handling
+- Repository interfaces
+- Transaction orchestration
+- Input command objects
+- Dependency injection
+- Structured application responses
+- Additional unit tests for use cases
+
+The desktop interface is not yet connected to this use case.
+
+---
+
+## 🖥️ Desktop Application
+
+LEDGER uses **PySide6**, the official Qt for Python bindings, for its desktop interface.
+
+The current application includes a preliminary dark-themed Dashboard.
+
+### Implemented Visual Components
+
+- Application branding
+- Sidebar navigation
+- Dashboard page
+- Accounts indicator
+- Transactions indicator
+- Integrity status indicator
+- Recent transactions table
+- Development preview status
+- Dark visual theme
+
+The Dashboard is currently a visual preview.
+
+It does not yet query the SQLite database to display live accounting information.
+
+The Accounts and Transactions navigation controls remain disabled until their corresponding screens are implemented.
+
+No fictitious financial balances are displayed as if they were actual accounting data.
+
+### Planned Interface Features
+
+- Account management
+- Account creation forms
+- Transaction creation
+- Transaction history
+- Journal entry inspection
+- Input validation feedback
+- Accounting integrity reports
+- Error and recovery messages
+- Database-backed Dashboard indicators
+- Optional local AI explanations
+
+The financial domain will remain independent of the graphical interface.
+
+Packaging for Windows and Linux is planned for a later stage.
 
 ---
 
 ## 🛠️ Technology Stack
 
-The project uses Python as its primary development language.
-
 | Technology | Purpose | Status |
 |---|---|---|
-| Python 3.15 | Application and domain logic | In use |
-| PySide6 6.12 | Desktop graphical interface | In use |
-| Decimal | Monetary value representation | In use |
+| Python 3.15 | Primary programming language | In use |
+| PySide6 6.12 | Desktop user interface | In use |
+| SQLite | Local relational persistence | In use |
+| `sqlite3` | Database access | In use |
+| `Decimal` | Exact monetary representation | In use |
 | Dataclasses | Domain modeling | In use |
-| UUID | Domain identifiers | In use |
-| Pytest | Automated unit testing | In use |
+| UUID | Entity and transaction identifiers | In use |
+| Pytest | Automated testing | In use |
+| Ruff | Static analysis and linting | In use locally |
 | Setuptools | Python package configuration | In use |
-| SQLite | Initial local persistence | Planned |
-| SQLAlchemy | Database mapping and persistence | Planned |
-| PostgreSQL | Future relational database option | Under evaluation |
-| Ruff | Linting and formatting | Planned |
-| GitHub Actions | Automated testing and quality checks | Planned |
+| Git | Version control | In use |
+| GitHub | Source code repository | In use |
+| SQLAlchemy | Potential database abstraction | Under evaluation |
+| PostgreSQL | Potential future database | Under evaluation |
+| GitHub Actions | Continuous integration | Planned |
 | Qwen3-0.6B | Optional local AI assistant | Planned |
 | Ollama | Local model execution | Planned |
 
-Technologies will be introduced progressively, based on the actual requirements of the project.
+The project avoids introducing unnecessary dependencies before their technical benefits are established.
 
-A REST API is not required for the current desktop application. Any future API will be treated as a separate architectural decision.
+A REST API is not currently required for the desktop application.
+
+Any future API will be introduced through a separate architectural decision.
 
 ---
 
 ## 🧪 Automated Testing
 
-LEDGER uses Pytest to verify its financial domain independently of the desktop interface.
+LEDGER uses Pytest to verify domain behavior and database operations.
 
-The currently implemented test suite contains:
+The latest completed local test suite reported:
 
-| Module | Passing Tests |
+**74 passing tests**
+
+### Test Distribution
+
+| Test Module | Passing Tests |
 |---|---:|
 | Money | 9 |
 | Account | 14 |
 | JournalEntry | 8 |
 | JournalTransaction | 9 |
-| **Total** | **40** |
+| Database | 8 |
+| Schema | 14 |
+| JournalRepository | 6 |
+| JournalReader | 6 |
+| **Total** | **74** |
 
-The tests cover:
+### Current Test Coverage Areas
 
-- Valid monetary amounts
-- Invalid monetary inputs
-- Accounting account classifications
-- Account property validation
-- Immutable domain objects
-- Positive accounting entry amounts
-- Valid debit and credit classifications
+Tests verify:
+
+- Valid and invalid monetary amounts
+- Decimal precision restrictions
+- Invalid monetary representations
+- Account classification rules
+- Account identifier validation
+- Immutable domain models
+- Positive journal entry amounts
+- Debit and credit classifications
 - Balanced journal transactions
 - Rejection of unbalanced transactions
-- Invalid transaction structures
+- SQLite foreign-key enforcement
+- Database schema constraints
+- Atomic journal persistence
+- Transaction rollback on tested failures
+- Duplicate transaction rejection
+- Integer-cent storage
+- SQLite integer overflow behavior
+- Journal transaction retrieval
+- Exact monetary value reconstruction
+- Detection of tested inconsistent records
 
-The latest locally executed test suite completed with:
+### Latest Verified Test Result
 
 ```text
-40 passed
+74 passed
 ```
+
+The exact execution time depends on the development environment.
 
 ### Run All Tests
 
@@ -330,22 +623,52 @@ The latest locally executed test suite completed with:
 python -m pytest -v
 ```
 
-### Run a Specific Test Module
+### Run Journal Repository Tests
 
 ```bash
-python -m pytest tests/test_journal_transaction.py -v
+python -m pytest tests/test_journal_repository.py -v
 ```
 
-Future testing will include:
+### Run Journal Reader Tests
 
-- Database integration tests
-- Transaction rollback scenarios
-- Duplicate operation handling
-- Concurrent transaction scenarios
-- Property-based testing
-- Persistence integrity checks
+```bash
+python -m pytest tests/test_journal_reader.py -v
+```
 
-Passing unit tests do not constitute certification for production financial operations.
+### Static Analysis
+
+```bash
+python -m ruff check .
+```
+
+The latest locally executed Ruff check reported:
+
+```text
+All checks passed!
+```
+
+Ruff must be installed in the Python environment used to run this command.
+
+The project will later formalize and automate its development-tool configuration.
+
+### Testing Limitations
+
+The current automated tests do not yet comprehensively cover:
+
+- PySide6 graphical interactions
+- Application-layer orchestration
+- Concurrent database operations
+- Process termination during transactions
+- Corrupted SQLite database files
+- Backup and recovery procedures
+- Database migrations
+- Cryptographic protections
+- End-to-end desktop workflows
+- Property-based financial invariants
+
+Passing tests verify specified cases.
+
+They do not guarantee the absence of defects, security vulnerabilities, or financial inconsistencies under every possible condition.
 
 ---
 
@@ -356,11 +679,11 @@ Passing unit tests do not constitute certification for production financial oper
 - Python 3.15
 - Git
 - A supported desktop environment
-- A Python virtual environment
+- Python virtual environment support
 
 The current development environment uses Windows 11.
 
-Linux compatibility is a target but has not yet been fully validated.
+Linux compatibility remains a target and has not yet been fully verified.
 
 ### 1. Clone the Repository
 
@@ -377,65 +700,67 @@ python -m venv .venv
 
 ### 3. Activate the Virtual Environment
 
-Windows — Git Bash:
+**Windows — Git Bash:**
 
 ```bash
 source .venv/Scripts/activate
 ```
 
-Linux — Bash:
+**Linux — Bash:**
 
 ```bash
 source .venv/bin/activate
 ```
 
-### 4. Install Dependencies
+### 4. Install Project Dependencies
 
 ```bash
 python -m pip install -e ".[dev]"
 ```
 
-This installs LEDGER in editable mode, including its development dependencies.
+This installs the project in editable mode with the development dependencies defined in `pyproject.toml`.
 
-### 5. Run the Desktop Application
+If Ruff is not included in the currently configured development dependencies, install it separately:
+
+```bash
+python -m pip install ruff
+```
+
+### 5. Verify the Python Interpreter
+
+```bash
+python -c "import sys; print(sys.executable)"
+```
+
+On Windows, the result should point to the project's virtual environment, for example:
+
+```text
+C:\Projects\ledger\.venv\Scripts\python.exe
+```
+
+Using the correct interpreter is important because a global Python installation may not contain the project's dependencies.
+
+### 6. Run the Desktop Application
 
 ```bash
 python main.py
 ```
 
-This starts the current PySide6 desktop window.
+This launches the PySide6 desktop application.
 
-The interface is still under development and does not yet expose the financial transaction engine through interactive controls.
+The Dashboard currently provides a visual preview rather than a complete database-connected financial workflow.
 
-### 6. Run Automated Tests
+### 7. Run Automated Tests
 
 ```bash
 python -m pytest -v
 ```
 
-The test suite verifies the currently implemented financial domain models.
+### 8. Run Static Analysis
 
----
-
-## 🖥️ Desktop Application
-
-LEDGER uses PySide6, the official Qt for Python bindings, to build its desktop user interface.
-
-The current application provides a basic graphical window that validates desktop initialization and establishes the presentation layer.
-
-Future interface development is planned to include:
-
-- Accounting account management
-- Simulated financial operations
-- Transaction history
-- Journal entry visualization
-- Validation feedback
-- Accounting consistency reports
-- Optional local AI assistance
-
-The financial domain will remain independent of the graphical interface.
-
-Executable packaging for Windows and Linux is planned for a later development stage.
+```bash
+python -m ruff check .
+```
 
 ---
 
@@ -443,46 +768,54 @@ Executable packaging for Windows and Linux is planned for a later development st
 
 LEDGER is planned to include an optional local AI assistant using **Qwen3-0.6B**.
 
-Ollama is the initial candidate for local model execution.
+Ollama is an initial candidate for local model execution.
 
-Potential assistant capabilities include:
+Potential capabilities include:
 
-- Explaining simulated transaction results
-- Describing accounting validation errors
+- Explaining simulated accounting transactions
+- Describing validation errors
 - Summarizing transaction information
-- Helping users understand the application's financial rules
+- Helping users interpret financial domain rules
+- Providing natural-language explanations of system behavior
 
-AI-generated responses will be treated as informational output, not authoritative financial decisions.
+The AI assistant will be designed as an informational component.
 
-The AI assistant will not be responsible for:
+It must not independently:
 
-- Modifying account balances
-- Approving financial operations
-- Enforcing accounting invariants
-- Replacing deterministic validation rules
-- Executing unauthorized transactions
+- Modify accounting records
+- Approve financial operations
+- Change account balances
+- Override accounting invariants
+- Execute unauthorized transactions
+- Replace deterministic domain validation
+
+Financial correctness must remain the responsibility of deterministic application and domain logic.
 
 **Current status:** AI integration has not yet been implemented.
 
-The model and its runtime have separate licensing requirements that must be respected if included in a future distribution.
+Any future model distribution must respect the applicable third-party licenses.
 
 ---
 
 ## 🛡️ Engineering Principles
 
-| Principle | Engineering Approach |
+| Principle | Approach |
 |---|---|
-| Correctness | Explicit validation of financial rules |
-| Consistency | Balanced debit and credit entries |
-| Immutability | Protect validated domain objects |
-| Atomicity | Plan database operations as indivisible units |
-| Maintainability | Separate responsibilities and minimize coupling |
-| Testability | Verify domain behavior independently |
-| Security | Validate inputs and protect configuration data |
+| Correctness | Explicit financial domain validation |
+| Consistency | Balanced debit and credit transactions |
+| Precision | Decimal arithmetic and integer-cent persistence |
+| Immutability | Frozen domain objects |
+| Atomicity | Commit or roll back related database changes |
+| Integrity | Foreign keys, constraints, and domain reconstruction |
+| Security | Input validation and parameterized SQL |
+| Separation of concerns | Domain, application, infrastructure, and presentation layers |
+| Maintainability | Small modules with explicit responsibilities |
+| Testability | Automated verification of important invariants |
+| Observability | Future structured diagnostics and audit capabilities |
 | Simplicity | Avoid unnecessary architectural complexity |
-| Documentation | Record decisions, assumptions, and limitations |
+| Documentation | Record implementation status and limitations |
 
-The implementation prioritizes understandable and verifiable behavior over unnecessary complexity.
+The implementation prioritizes clear, understandable, testable behavior over architectural complexity introduced only for appearance.
 
 ---
 
@@ -490,87 +823,164 @@ The implementation prioritizes understandable and verifiable behavior over unnec
 
 ### Phase 1 — Project Foundation
 
-- [x] Initialize the Git repository
-- [x] Configure the Python virtual environment
-- [x] Add the MIT License
-- [x] Create the project README
+- [x] Initialize Git repository
+- [x] Configure Python virtual environment
+- [x] Add MIT License
+- [x] Create project README
 - [x] Configure `pyproject.toml`
-- [x] Implement the basic PySide6 desktop window
-- [x] Establish the modular package structure
+- [x] Establish modular package structure
+- [x] Implement PySide6 desktop entry point
 
 ### Phase 2 — Financial Domain
 
-- [x] Implement the Money value object
-- [x] Implement the Account model
-- [x] Implement the JournalEntry model
-- [x] Implement the JournalTransaction model
-- [x] Validate balanced debit and credit entries
-- [x] Create initial automated unit tests
-- [ ] Extend accounting domain invariants
+- [x] Implement Money value object
+- [x] Implement Account model
+- [x] Implement JournalEntry model
+- [x] Implement JournalTransaction model
+- [x] Validate debit-credit balance
+- [x] Create initial domain tests
+- [ ] Extend accounting invariants
 - [ ] Define account balance calculation rules
+- [ ] Implement advanced financial validation policies
 
 ### Phase 3 — Persistence and Transactions
 
-- [ ] Define the database schema
-- [ ] Implement persistent account records
-- [ ] Implement persistent journal transactions
-- [ ] Enforce atomic database operations
-- [ ] Implement transaction rollback behavior
-- [ ] Introduce duplicate operation protection
-- [ ] Test persistence integrity
+- [x] Implement SQLite connection management
+- [x] Create initial accounting schema
+- [x] Enable SQLite foreign-key enforcement
+- [x] Implement atomic journal persistence
+- [x] Test transaction rollback scenarios
+- [x] Implement journal transaction retrieval
+- [x] Test stored transaction reconstruction
+- [x] Test duplicate transaction rejection
+- [ ] Implement account repository operations
+- [ ] Implement schema migrations
+- [ ] Introduce idempotent request processing
+- [ ] Test concurrent database operations
+- [ ] Strengthen database-enforced accounting invariants
+- [ ] Develop backup and recovery procedures
 
-### Phase 4 — Desktop Interface
+### Phase 4 — Application Layer
 
-- [ ] Design the main application dashboard
+- [x] Introduce initial RecordTransaction use case
+- [ ] Add dedicated application-layer tests
+- [ ] Introduce additional use cases
+- [ ] Improve dependency boundaries
+- [ ] Implement structured application error handling
+- [ ] Integrate use cases with the desktop interface
+
+### Phase 5 — Desktop Interface
+
+- [x] Implement basic PySide6 window
+- [x] Create initial dark-themed Dashboard
+- [x] Add sidebar navigation layout
+- [x] Add financial indicator placeholders
+- [x] Add recent transactions table layout
+- [ ] Connect Dashboard to SQLite
 - [ ] Implement accounting account management
-- [ ] Create simulated transaction forms
-- [ ] Display transaction and journal history
+- [ ] Implement simulated transaction forms
+- [ ] Display persisted transaction history
 - [ ] Implement validation feedback
-- [ ] Add transaction integrity reports
+- [ ] Add accounting integrity reports
+- [ ] Add automated graphical interface tests
 
-### Phase 5 — Artificial Intelligence
+### Phase 6 — Artificial Intelligence
 
 - [ ] Evaluate Qwen3-0.6B locally
-- [ ] Integrate an optional AI assistant
+- [ ] Integrate optional AI assistant
 - [ ] Implement transaction explanation features
-- [ ] Separate AI output from financial decision logic
+- [ ] Separate AI output from financial decisions
 - [ ] Validate AI integration boundaries
+- [ ] Test local model behavior
 
-### Phase 6 — Quality and Distribution
+### Phase 7 — Quality and Distribution
 
-- [ ] Introduce automated formatting and linting
-- [ ] Configure continuous integration
-- [ ] Add database integration tests
-- [ ] Test concurrency and failure scenarios
+- [x] Introduce local Ruff linting
+- [x] Expand automated test suite
+- [ ] Formalize development tooling configuration
+- [ ] Configure GitHub Actions
+- [ ] Introduce additional failure tests
+- [ ] Add property-based testing
+- [ ] Validate concurrency behavior
 - [ ] Improve technical documentation
 - [ ] Validate Linux compatibility
-- [ ] Package the desktop application
+- [ ] Implement optional storage encryption strategy
+- [ ] Package desktop application
 - [ ] Prepare an initial public release
 
-Roadmap entries describe implementation goals. Uncompleted items are not presented as available features.
+Roadmap entries describe implementation goals.
+
+Unchecked features are not presented as available functionality.
 
 ---
 
 ## 🔒 Security and Limitations
 
-LEDGER operates exclusively with simulated financial information.
+LEDGER is an educational project working with simulated financial information.
 
-The project is intended for educational use, software engineering practice, and experimentation.
+It is not a production-ready accounting or banking system.
 
-It does not currently provide:
+### Currently Implemented Protections
+
+- Domain input validation
+- Exact decimal monetary representation
+- Integer-cent monetary persistence
+- Parameterized SQL statements
+- SQLite foreign-key enforcement
+- Database constraints
+- Transaction commit and rollback
+- Duplicate transaction identifier rejection
+- Revalidation of retrieved accounting transactions
+- Automated tests for selected failure conditions
+
+These controls reduce specific risks.
+
+They do not establish complete application security.
+
+### Current Limitations
+
+LEDGER does not currently provide:
 
 - Real banking integration
 - Payment processing
 - Financial custody
 - Investment services
-- Production-ready accounting infrastructure
-- Persistent financial transaction storage
-- Guaranteed concurrency safety
-- A completed graphical transaction workflow
+- Regulatory compliance certification
+- Database encryption at rest
+- Encrypted backup management
+- Secure key management
+- Complete concurrency guarantees
+- Full database audit trails
+- Database migration infrastructure
+- Production-grade disaster recovery
+- Comprehensive authentication and authorization
+- Complete graphical transaction workflows
+- Independent security assessment
 
-Automated tests verify specified behavior under defined conditions but do not eliminate all possible defects.
+The default SQLite database format does not encrypt stored data.
 
-Real financial applications require additional security controls, operational safeguards, compliance measures, and independent validation.
+Encryption technologies and secure key management may be evaluated before any future use involving sensitive information.
+
+Users should not store real financial secrets, banking credentials, or other sensitive information in the current experimental application.
+
+### Responsible Development
+
+Security and financial integrity require more than passing unit tests.
+
+Further work is necessary to assess:
+
+- Failure recovery
+- Input boundaries
+- Database corruption
+- Concurrent access
+- File permissions
+- Dependency security
+- Sensitive information handling
+- Storage protection
+- Error reporting
+- Backup integrity
+
+No claim of absolute security or complete protection against data loss is made.
 
 ---
 
@@ -578,9 +988,19 @@ Real financial applications require additional security controls, operational sa
 
 LEDGER is part of the **Bonnamain Engineering Lab**, a personal software engineering environment focused on practical development, technical reasoning, and continuous improvement.
 
-The project provides an opportunity to explore how financial correctness, database behavior, software architecture, and testing interact in systems where inconsistent data can have significant consequences.
+The project serves as a long-term engineering exercise involving:
 
-Every major implementation decision should be understandable, justified, and verifiable.
+- Python software development
+- Financial domain modeling
+- Database transactions
+- Software architecture
+- Test-driven verification
+- Desktop application development
+- Security-conscious engineering
+- Technical documentation
+- Incremental system improvement
+
+Each major design decision should be understandable, justified, and verifiable.
 
 **The objective is not to simulate the complexity of a bank. It is to understand the engineering discipline required to build reliable transactional software.**
 
